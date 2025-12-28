@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דשבורד מחקר ספקים: פלזמה קוסמטית בסין</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: "Medical Trust" - White, Slate, Teal, and Navy Blue. Designed to convey professionalism, cleanliness (cosmetics/medical), and reliability. -->
+    <!-- Application Structure Plan: 
+         1. Header: Context and objective (Finding TUV/SGS/Intertek certified suppliers).
+         2. Market Overview: Data visualization of manufacturing hubs (Shenzhen/Guangzhou) to guide the search.
+         3. Certification Deep Dive: Interactive cards explaining the specific value of TUV, SGS, Intertek.
+         4. Supplier Evaluation Model: A radar chart comparing "Risky" vs "Ideal" supplier profiles.
+         5. Active Research Table: A functional, filterable list (simulated data) to manage supplier candidates.
+         6. Verification Checklist: Interactive To-Do list for validating claims.
+         This structure moves from "Macro Strategy" to "Micro Execution".
+    -->
+    <!-- Visualization & Content Choices:
+         1. Pie Chart: Geographic distribution of factories. Goal: Inform user where to focus (Shenzhen vs Guangzhou).
+         2. Radar Chart: Supplier Scoring. Goal: Compare trade-offs between Price, Certifications (TUV/SGS), and MOQ.
+         3. Dynamic Filter Table: The core research tool. Goal: Organize and filter specific factories by the certifications they hold.
+         4. Interactive Cards: Click-to-reveal details on certifications. Goal: Educate on the difference between general ISO and specific product safety certs.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+            color: #1e293b; /* Slate 800 */
+        }
+        .card {
+            background: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .active-tab {
+            border-bottom: 3px solid #0d9488; /* Teal 600 */
+            color: #0d9488;
+            font-weight: 700;
+        }
+        .cert-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        .cert-tuv { background-color: #e0f2fe; color: #0369a1; }
+        .cert-sgs { background-color: #fce7f3; color: #be185d; }
+        .cert-intertek { background-color: #fef3c7; color: #b45309; }
+        
+        /* Custom scrollbar for tables */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Navigation / Header -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-teal-600 rounded-lg flex items-center justify-center text-white font-bold text-xl">P</div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-800">Sourcing Intelligence</h1>
+                        <p class="text-xs text-slate-500">פלזמה קוסמטית: בסיס נתונים ומחקר</p>
+                    </div>
+                </div>
+                <div class="hidden md:flex space-x-8 space-x-reverse">
+                    <button onclick="scrollToSection('market')" class="text-slate-600 hover:text-teal-600 px-3 py-2 text-sm font-medium transition-colors">סקירת שוק</button>
+                    <button onclick="scrollToSection('certs')" class="text-slate-600 hover:text-teal-600 px-3 py-2 text-sm font-medium transition-colors">תקנים ואישורים</button>
+                    <button onclick="scrollToSection('suppliers')" class="text-slate-600 hover:text-teal-600 px-3 py-2 text-sm font-medium transition-colors">איתור ספקים</button>
+                    <button onclick="scrollToSection('checklist')" class="text-slate-600 hover:text-teal-600 px-3 py-2 text-sm font-medium transition-colors">צ'ק-ליסט</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="bg-slate-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-3xl md:text-4xl font-bold mb-4 leading-tight">איתור מפעלי פלזמה מאושרים בסין</h2>
+                    <p class="text-slate-300 text-lg mb-8 leading-relaxed">
+                        השלב הראשון לפתיחת דלתות בשווקים מערביים הוא אימות תקני איכות. 
+                        דשבורד זה מרכז את אסטרטגיית המחקר לאיתור ספקים המחזיקים באישורי 
+                        <span class="text-teal-400 font-bold">TUV</span>, 
+                        <span class="text-teal-400 font-bold">SGS</span>, ו-
+                        <span class="text-teal-400 font-bold">Intertek</span>.
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        <div class="bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-white/20">
+                            <span class="block text-2xl font-bold text-teal-400">85%</span>
+                            <span class="text-xs text-slate-300">מהייצור: שנזן וגואנגג'ואו</span>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-white/20">
+                            <span class="block text-2xl font-bold text-teal-400">ISO 13485</span>
+                            <span class="text-xs text-slate-300">תקן הזהב לציוד רפואי</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                    <h3 class="text-lg font-semibold mb-4 text-slate-200">למה האישורים האלה קריטיים?</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-green-400 ml-3">✓</span>
+                            <p class="text-sm text-slate-300"><strong>TUV SUD/Rheinland:</strong> נחשב למחמיר ביותר באירופה. חובה לשיווק כציוד רפואי.</p>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-400 ml-3">✓</span>
+                            <p class="text-sm text-slate-300"><strong>SGS:</strong> מוביל בבדיקות מעבדה ובטיחות חשמלית (IEC 60601).</p>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-400 ml-3">✓</span>
+                            <p class="text-sm text-slate-300"><strong>Intertek:</strong> פופולרי מאוד לצפון אמריקה (תקן ETL) ובדיקות ביצועים.</p>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
+
+        <!-- Section 1: Market Geography -->
+        <section id="market" class="scroll-mt-24">
+            <div class="mb-6 border-l-4 border-teal-600 pl-4">
+                <h2 class="text-2xl font-bold text-slate-800">מיפוי גיאוגרפי: היכן לחפש?</h2>
+                <p class="text-slate-600 mt-2">הבנת מוקדי הייצור בסין תמקד את החיפוש שלך ותחסוך זמן יקר. תעשיית האסתטיקה אינה מפוזרת באקראי.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Chart Container -->
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-700 mb-4 text-center">התפלגות יצרני מכשור אסתטי לפי אזור</h3>
+                    <div class="chart-container">
+                        <canvas id="regionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-sm text-slate-500 text-center bg-slate-50 p-2 rounded">
+                        *נתונים משוערים המבוססים על ניתוח אשכולות תעשייה בסין
+                    </div>
+                </div>
+
+                <!-- Analysis Text -->
+                <div class="space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+                        <h4 class="font-bold text-teal-700 mb-2">Shenzhen (שנזן)</h4>
+                        <p class="text-sm text-slate-600">בירת האלקטרוניקה. כאן תמצא יצרנים המתמחים בטכנולוגיה מתקדמת, מעגלים מודפסים אמינים, ולרוב - מפעלים חדשניים יותר שכבר עובדים עם תקני ייצוא מערביים (SGS/TUV).</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+                        <h4 class="font-bold text-indigo-700 mb-2">Guangzhou (גואנגג'ואו)</h4>
+                        <p class="text-sm text-slate-600">מרכז הסחר והקוסמטיקה. יתרון במגוון עצום ומחירים תחרותיים. המפעלים כאן לעיתים קרובות ותיקים יותר, אך יש לבדוק בקפידה את תוקף האישורים, שכן יש ריבוי של חברות סחר (Trading Companies) שאינן יצרניות.</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+                        <h4 class="font-bold text-amber-700 mb-2">Beijing & Shanghai</h4>
+                        <p class="text-sm text-slate-600">מתמחים יותר בלייזרים רפואיים כבדים וציוד בתי חולים. פחות נפוץ למכשירי פלזמה קוסמטיים קטנים (Plasma Pens), אך האיכות לרוב גבוהה מאוד.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Certifications Deep Dive -->
+        <section id="certs" class="scroll-mt-24">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-800">מפתח הזהב: פענוח האישורים</h2>
+                <p class="text-slate-600 mt-2">לחץ על כל כרטיס כדי להבין מה הוא בודק ואיזה דלתות הוא פותח.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="certCardsContainer">
+                <!-- Cards generated by JS -->
+            </div>
+        </section>
+
+        <!-- Section 3: Supplier Analysis Tool -->
+        <section id="suppliers" class="scroll-mt-24 bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+            <div class="p-6 border-b border-slate-100 bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">מאגר ספקים (סימולציה)</h2>
+                    <p class="text-sm text-slate-500 mt-1">כלי זה מדגים כיצד למיין ולנתח ספקים פוטנציאליים על סמך נתונים אמיתיים שתאסוף.</p>
+                </div>
+                
+                <!-- Filters -->
+                <div class="flex flex-wrap gap-2">
+                    <select id="certFilter" class="bg-white border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 block p-2.5">
+                        <option value="all">כל התקנים</option>
+                        <option value="TUV">TUV Only</option>
+                        <option value="SGS">SGS Only</option>
+                        <option value="Intertek">Intertek Only</option>
+                        <option value="HighTier">High Tier (Multiple)</option>
+                    </select>
+                    <button onclick="resetFilters()" class="text-slate-500 hover:text-slate-700 text-sm px-3 py-2">איפוס</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3">
+                <!-- Table Section -->
+                <div class="lg:col-span-2 border-l border-slate-100">
+                    <div class="overflow-x-auto custom-scroll max-h-[500px]">
+                        <table class="w-full text-sm text-right text-slate-500">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">שם ספק (סוג)</th>
+                                    <th scope="col" class="px-6 py-3">מיקום</th>
+                                    <th scope="col" class="px-6 py-3">אישורים עיקריים</th>
+                                    <th scope="col" class="px-6 py-3">פעולה</th>
+                                </tr>
+                            </thead>
+                            <tbody id="supplierTableBody">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Detail / Comparison Section -->
+                <div class="p-6 bg-slate-50">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 text-center">ניתוח פרופיל ספק</h3>
+                    <div class="chart-container" style="height: 300px;">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                    <div id="supplierDetails" class="mt-6 p-4 bg-white rounded border border-slate-200 text-sm">
+                        <p class="text-center text-slate-400 italic">בחר ספק מהטבלה כדי לראות ניתוח</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Actionable Checklist -->
+        <section id="checklist" class="scroll-mt-24">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-4">צ'ק-ליסט אימות (Due Diligence)</h2>
+                    <p class="text-slate-600 mb-6">אל תסתמך רק על לוגו באתר האינטרנט. השתמש ברשימה זו לכל ספק.</p>
+                    
+                    <div class="space-y-3" id="checklistContainer">
+                        <!-- JS Generated -->
+                    </div>
+                </div>
+
+                <div class="bg-teal-900 text-white p-8 rounded-2xl flex flex-col justify-center items-center text-center">
+                    <div class="text-5xl mb-4">💡</div>
+                    <h3 class="text-2xl font-bold mb-2">טיפ מקצועי</h3>
+                    <p class="text-teal-100 mb-6">
+                        "מפעלים רבים בסין יציגו תעודת TUV של **הספק** של רכיב אחד (למשל ספק הכוח), ויטענו שהמכשיר כולו מאושר. זהו דגל אדום. דרוש תמיד את ה-Test Report המלא עבור המוצר הספציפי שאתה קונה."
+                    </p>
+                    <button class="bg-teal-500 hover:bg-teal-400 text-white font-bold py-2 px-6 rounded-full transition-colors shadow-lg shadow-teal-500/30">
+                        התחל מחקר באתר Alibaba/GlobalSources
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-800 text-slate-400 py-8 border-t border-slate-700 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p>© 2025 כלי מחקר ספקים - נוצר עבור ניתוח שוק פלזמה קוסמטית.</p>
+            <p class="text-xs mt-2">כלי זה מיועד למטרות הדגמה ומחקר בלבד. יש לאמת את כל הנתונים מול הגופים הרשמיים (TUV, SGS, Intertek).</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- DATA & STATE ---
+        
+        // Mock Data: Simulated findings for demonstration
+        const suppliers = [
+            { 
+                id: 1, 
+                name: "Shenzhen TechBeauty Co.", 
+                type: "Manufacturer", 
+                location: "Shenzhen", 
+                certs: ["TUV", "ISO 13485", "CE Medical"],
+                scores: { price: 6, quality: 9, certs: 10, comms: 8, moq: 7 },
+                desc: "מפעל היי-טק המתמקד במכשור רפואי. מחירים גבוהים אך תיעוד מלא לאירופה."
+            },
+            { 
+                id: 2, 
+                name: "Guangzhou Glamour Device", 
+                type: "Trading/Factory", 
+                location: "Guangzhou", 
+                certs: ["SGS", "CE LVD"],
+                scores: { price: 9, quality: 7, certs: 6, comms: 9, moq: 9 },
+                desc: "גמישים מאוד בכמויות (MOQ נמוך). מחזיקים דוחות בטיחות SGS בסיסיים, לא רפואיים."
+            },
+            { 
+                id: 3, 
+                name: "Beijing Laser & Plasma", 
+                type: "Manufacturer", 
+                location: "Beijing", 
+                certs: ["Intertek", "FDA", "ISO 9001"],
+                scores: { price: 5, quality: 9, certs: 9, comms: 6, moq: 4 },
+                desc: "מתמחים בשוק האמריקאי (ETL/Intertek). תקשורת איטית יותר, דורשים הזמנות גדולות."
+            },
+            { 
+                id: 4, 
+                name: "Yiwu Cheap Gadgets", 
+                type: "Trading", 
+                location: "Yiwu", 
+                certs: [],
+                scores: { price: 10, quality: 4, certs: 2, comms: 7, moq: 10 },
+                desc: "זול מאוד. מציגים לוגו TUV באתר אך לא מצליחים לספק מספר דוח לאימות. סיכון גבוה."
+            },
+            { 
+                id: 5, 
+                name: "Shanghai Derma Solutions", 
+                type: "Manufacturer", 
+                location: "Shanghai", 
+                certs: ["TUV", "SGS", "ISO 13485"],
+                scores: { price: 7, quality: 8, certs: 10, comms: 8, moq: 6 },
+                desc: "איזון טוב בין איכות למחיר. עובדים עם מותגים בינלאומיים כ-OEM."
+            }
+        ];
+
+        const certInfo = [
+            {
+                title: "TÜV SÜD / Rheinland",
+                color: "border-blue-500",
+                icon: "🛡️",
+                desc: "גוף גרמני הנחשב למחמיר ביותר.",
+                details: "אישור TUV על מכשיר פלזמה מעיד לרוב על עמידה בתקני בטיחות חשמלית מחמירים (IEC 60601-1) ולעיתים גם על בקרת איכות במפעל. זהו 'כרטיס כניסה' חזק לשווקים אירופאים ולישראל.",
+                tags: ["בטיחות", "אירופה", "יוקרה"]
+            },
+            {
+                title: "SGS",
+                color: "border-pink-600",
+                icon: "test_tube", 
+                // Using text icon for simplicity/compatibility
+                desc: "החברה הגדולה בעולם לבדיקות ואימות.",
+                details: "דוחות SGS נפוצים מאוד בסין. חפשו ספציפית את 'SGS Fimko' או דוחות EMC. ודאו שהדוח הוא על שם המפעל ולא על שם חברת קש. SGS מבצעים גם בדיקות מפעל (Factory Audit).",
+                tags: ["גלובלי", "אימות מפעל", "כימיה/חומרים"]
+            },
+            {
+                title: "Intertek",
+                color: "border-amber-600",
+                icon: "⚡",
+                desc: "התקן המועדף לצפון אמריקה (ETL).",
+                details: "אם המפעל מייצא לארה'ב, סביר שיהיה לו Intertek (סימן ETL). זה מקביל ל-UL ומעיד על בטיחות מוצר גבוהה. מצוין לפתיחת דלתות אצל לקוחות שדורשים בטיחות מוכחת.",
+                tags: ["ארה'ב", "ביצועים", "ETL"]
+            }
+        ];
+
+        const checklistItems = [
+            "בקש את מספר הדוח (Report Number) המלא.",
+            "בדוק את תוקף הדוח באתר המנפיק (למשל, מסד הנתונים של TUV Rheinland Certipedia).",
+            "ודא ששם החברה בדוח זהה ב-100% לשם החברה בחשבונית (Proforma Invoice).",
+            "בדוק: האם הדוח הוא למוצר השלם או רק לספק הכוח (Adapter)?",
+            "בקש שיחת וידאו במפעל והצגת תעודת ה-ISO המקורית על הקיר.",
+            "בדוק אם תקן ה-EMC (תאימות אלקטרומגנטית) עדכני לשנה האחרונה."
+        ];
+
+        let selectedSupplierId = null;
+        let radarChartInstance = null;
+
+        // --- INITIALIZATION ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderRegionChart();
+            renderCertCards();
+            renderTable(suppliers);
+            renderChecklist();
+            initRadarChart();
+            
+            // Initial Select
+            selectSupplier(1);
+            
+            // Filter Listener
+            document.getElementById('certFilter').addEventListener('change', (e) => {
+                const val = e.target.value;
+                if (val === 'all') {
+                    renderTable(suppliers);
+                } else if (val === 'HighTier') {
+                    const filtered = suppliers.filter(s => s.certs.length >= 2);
+                    renderTable(filtered);
+                } else {
+                    const filtered = suppliers.filter(s => s.certs.some(c => c.includes(val)));
+                    renderTable(filtered);
+                }
+            });
+        });
+
+        // --- RENDERING FUNCTIONS ---
+
+        function renderCertCards() {
+            const container = document.getElementById('certCardsContainer');
+            container.innerHTML = certInfo.map(cert => `
+                <div class="card p-6 border-t-4 ${cert.color} cursor-pointer group" onclick="alert('מידע נוסף: ${cert.details}')">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-bold text-lg">${cert.title}</h3>
+                        <span class="text-2xl">${cert.icon === 'test_tube' ? '⚗️' : cert.icon}</span>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-4">${cert.desc}</p>
+                    <div class="text-xs bg-slate-50 p-3 rounded text-slate-500 group-hover:bg-slate-100 transition-colors">
+                        ${cert.details.substring(0, 60)}... <span class="text-teal-600 font-bold">קרא עוד</span>
+                    </div>
+                    <div class="mt-4 flex gap-2 flex-wrap">
+                        ${cert.tags.map(tag => `<span class="px-2 py-1 bg-slate-100 rounded text-xs text-slate-600">${tag}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('supplierTableBody');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center p-4">לא נמצאו ספקים עם הסינון שנבחר</td></tr>`;
+                return;
+            }
+
+            data.forEach(supplier => {
+                const tr = document.createElement('tr');
+                tr.className = "bg-white border-b hover:bg-slate-50 cursor-pointer transition-colors";
+                if (selectedSupplierId === supplier.id) tr.classList.add('bg-teal-50');
+                
+                tr.onclick = () => selectSupplier(supplier.id);
+
+                let certBadges = supplier.certs.map(c => {
+                    let style = 'bg-slate-100 text-slate-600';
+                    if (c.includes('TUV')) style = 'cert-tuv';
+                    if (c.includes('SGS')) style = 'cert-sgs';
+                    if (c.includes('Intertek')) style = 'cert-intertek';
+                    return `<span class="cert-badge ${style} mx-1">${c}</span>`;
+                }).join('');
+
+                if (supplier.certs.length === 0) certBadges = '<span class="text-xs text-red-500 mr-2">ללא אישורים</span>';
+
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">
+                        ${supplier.name}
+                        <br><span class="text-xs text-slate-400 font-normal">${supplier.type}</span>
+                    </td>
+                    <td class="px-6 py-4">${supplier.location}</td>
+                    <td class="px-6 py-4">${certBadges}</td>
+                    <td class="px-6 py-4 text-teal-600 font-bold hover:underline">ניתוח &larr;</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklistContainer');
+            container.innerHTML = checklistItems.map((item, index) => `
+                <div class="flex items-start bg-white p-3 rounded shadow-sm border border-slate-100 hover:border-teal-200 transition-colors cursor-pointer" onclick="toggleCheck(this)">
+                    <div class="flex-shrink-0 h-5 w-5 rounded border border-slate-300 mr-3 flex items-center justify-center text-white check-box ml-3 bg-white">✓</div>
+                    <span class="text-sm text-slate-700 select-none">${item}</span>
+                </div>
+            `).join('');
+        }
+
+        function toggleCheck(el) {
+            const box = el.querySelector('.check-box');
+            if (box.classList.contains('bg-teal-500')) {
+                box.classList.remove('bg-teal-500', 'border-teal-500');
+                box.classList.add('bg-white', 'border-slate-300');
+            } else {
+                box.classList.remove('bg-white', 'border-slate-300');
+                box.classList.add('bg-teal-500', 'border-teal-500');
+            }
+        }
+
+        // --- CHARTS & LOGIC ---
+
+        function renderRegionChart() {
+            const ctx = document.getElementById('regionChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Shenzhen (Tech)', 'Guangzhou (Trade)', 'Other (Beijing/Shanghai)'],
+                    datasets: [{
+                        data: [45, 35, 20],
+                        backgroundColor: ['#0d9488', '#6366f1', '#94a3b8'], // Teal, Indigo, Slate
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function initRadarChart() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            radarChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['מחיר (זול=גבוה)', 'איכות ייצור', 'חוזק אישורים', 'תקשורת', 'גמישות (MOQ)'],
+                    datasets: []
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e2e8f0' },
+                            grid: { color: '#e2e8f0' },
+                            pointLabels: { font: { size: 11, family: 'Heebo' } },
+                            suggestedMin: 0,
+                            suggestedMax: 10
+                        }
+                    },
+                    plugins: {
+                        legend: { display: true }
+                    }
+                }
+            });
+        }
+
+        function selectSupplier(id) {
+            selectedSupplierId = id;
+            const supplier = suppliers.find(s => s.id === id);
+            
+            // Highlight row logic handled in renderTable re-run or simple class toggle
+            // For simplicity in this mock, we just re-render table to update active class
+            renderTable(suppliers);
+
+            // Update Details Text
+            const detailBox = document.getElementById('supplierDetails');
+            detailBox.innerHTML = `
+                <h4 class="font-bold text-slate-800 border-b pb-2 mb-2">${supplier.name}</h4>
+                <p class="mb-2">${supplier.desc}</p>
+                <div class="grid grid-cols-2 gap-2 text-xs text-slate-500">
+                    <div>מיקום: ${supplier.location}</div>
+                    <div>סוג: ${supplier.type}</div>
+                </div>
+            `;
+
+            // Update Radar Chart
+            updateRadar(supplier);
+        }
+
+        function updateRadar(supplier) {
+            const data = [
+                supplier.scores.price,
+                supplier.scores.quality,
+                supplier.scores.certs,
+                supplier.scores.comms,
+                supplier.scores.moq
+            ];
+
+            // Compare with "Market Average" (Static mock)
+            const avgData = [7, 6, 5, 7, 7];
+
+            radarChartInstance.data.datasets = [
+                {
+                    label: supplier.name,
+                    data: data,
+                    backgroundColor: 'rgba(13, 148, 136, 0.2)', // Teal transparent
+                    borderColor: '#0d9488',
+                    pointBackgroundColor: '#0d9488',
+                    borderWidth: 2
+                },
+                {
+                    label: 'ממוצע שוק',
+                    data: avgData,
+                    backgroundColor: 'rgba(148, 163, 184, 0.1)', // Slate transparent
+                    borderColor: '#94a3b8',
+                    borderWidth: 1,
+                    borderDash: [5, 5]
+                }
+            ];
+            radarChartInstance.update();
+        }
+
+        function resetFilters() {
+            document.getElementById('certFilter').value = 'all';
+            renderTable(suppliers);
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
